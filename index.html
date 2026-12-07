@@ -147,7 +147,8 @@
       systolic: "8480-6",
       diastolic: "8462-4",
       hdl: "2085-9",
-      ldl: "13457-7"
+      ldl: "13457-7",
+      ldlDirect: "18262-6"
     };
     const loincSystem = "http://loinc.org";
     const notRecorded = "Not recorded";
@@ -238,7 +239,7 @@
       return age >= 0 ? age + (age === 1 ? " year" : " years") : notRecorded;
     }
 
-    // Search all pages of Observation results using the SMART patient ID and the six LOINC codes.
+    // Search all pages of Observation results using the SMART patient ID and the requested LOINC codes.
     async function loadObservations(client) {
       if (!client.patient.id) throw new Error("Missing SMART patient context.");
       const query = new URLSearchParams({
@@ -335,7 +336,9 @@
       );
       for (const observation of observations) {
         for (const code of Object.values(codes)) {
-          if (!latest.has(code) && hasCode(observation, code)) latest.set(code, observation);
+          // Direct and calculated LDL share one row. The first match is the newest.
+          const resultCode = code === codes.ldlDirect ? codes.ldl : code;
+          if (!latest.has(resultCode) && hasCode(observation, code)) latest.set(resultCode, observation);
         }
       }
 
@@ -452,8 +455,8 @@
       holder.textContent = "";
       new QRCode(holder, {
         text: text,
-        width: 240,
-        height: 240,
+        width: 360,
+        height: 360,
         correctLevel: QRCode.CorrectLevel.L
       });
     }
